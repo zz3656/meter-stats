@@ -223,7 +223,7 @@
 | `modules/items.js` | 245 | 物品列表 + 借出/归还 + 借还历史 |
 | `modules/purchases.js` | 157 | 申购 + 购买(含入库复选框) |
 | `modules/duty.js` | 189 | 工作记录 + 处理 |
-| `modules/reports.js` | 856 | 四张报表页(每日/每周/月度/年度) |
+| `modules/reports.js` | 852 | 四张报表页(每日/每周/月度/年度) |
 | `modules/backup.js` | 15 | 备份页辅助 |
 | `modules/alerts.js` | 190 | 余量预警计算 |
 | `modules/modal_bindings.js` | 238 | **所有弹窗的提交/取消绑定**(重构后集中管理) |
@@ -609,4 +609,4 @@ MeterStats 以桌面端为主,移动端需支持「在会议室/仓库现场快�
 - `AGENTS.md` — 给 AI 协作代理的项目约定与坑位清单
 - `docs/superpowers/specs/2026-11-25-multi-store-design.md` — 多门店改造的设计规格
 - `docs/ui-optimization-plan.md` — UI 层待办(未完成项)
-- `tests/` — **844 项**单元测试,覆盖算法/权限/备份/前端静态护栏
+- `tests/` — **852 项**单元测试,覆盖算法/权限/备份/前端静态护栏

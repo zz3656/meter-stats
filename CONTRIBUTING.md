@@ -170,6 +170,8 @@ chore: 清理调试代码
 
 | # | 检查项 | 怎么验 |
 |---|---|---|
+| 0 | **版本号只在发版时递增一次**,基准是 **GitHub 上已发布的版本**,不是本地改动次数 | `scripts/next-version.sh`(打开前先 `--apply`) |
+| 0b | **确认这一推是"一次发布"**:推 `main` 会建 Release + 重建 `latest` 镜像,不要为单个改动随手推 | 人工 |
 | 1 | **VERSION 与 CHANGELOG 顶部章节一致** | `tests/test_docs_consistency.py::TestVersionConsistency` |
 | 2 | **新功能能在 README 里找到入口**:功能表加了行没有? | `tests/test_docs_consistency.py::TestCapabilitiesAreDiscoverable` |
 | 3 | **结构树与真实目录一致**:新增 `modules/xxx/` 或顶层 `*.py` 必须同步两份文档 | `tests/test_docs_consistency.py::TestStructureTreesMatchReality` |
