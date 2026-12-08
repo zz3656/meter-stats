@@ -133,9 +133,9 @@ bash scripts/docker-update.sh docker/docker-compose.yml   # 指定 compose 文�
 
 ## 更新历史
 
-## 📦 工程部管理系统 v0.5.14
+## 📦 工程部管理系统 v0.5.15
 
-提交 `9a6e1d2`
+提交 `dc4bff7`
 
 **升级 Docker 容器**:
 ```bash
@@ -144,45 +144,65 @@ docker compose up -d
 ```
 
 
-### 改进(UI:空态与加载态)
+> 这一版把「没做完的优化」一次清完。**两个是页面崩溃级修复**,不是纯清理。
 
-此前**空态就是一行灰字**("还没有物品"/"暂无抄表记录"),**加载时什么提示都没有**:
-用户盯着空白表格,既分不清"是空的"还是"没加载出来",也不知道下一步该做什么。
-这是体验短板里最明显的一块。
+### 修复
 
-- 新增 `js/shared/states.js`:
-  - `emptyStateHtml({icon,title,hint,action})` —— 图标 + 说明 + **下一步做什么**
-  - `emptyRowHtml(colspan, …)` —— 表格内空态,自动包 `<tr><td colspan>`
-  - `skeletonRowsHtml(rows, cols)` —— 骨架行占位(不是居中转圈),列宽按首列窄/数值列宽
-  - `showBootSkeletons()` / `clearSkeletons()` —— 首屏铺骨架 + 渲染后兜底清理
-- 首屏:7 张主表(抄表/充值/水电/物品/借还/申购/值班)在**发起请求前**铺骨架,
-  数据到达原地替换 → 布局不跳动
-- 空态组件化 10 处:抄表 / 充值 / 水电 / 物品 / 申购 / 余量预警 / 月报 / 每日趋势 /
-  门店列表 / 借还记录;文案一律带上"下一步"指引
-- 骨架呼吸动画在 `prefers-reduced-motion: reduce` 下关闭(只留静态灰条)
+- **并发丢更新(lost update)** —— 审计里挂最久的一条。
+  `handle_post`/`handle_put`/`handle_delete` 原来是 `_load() → 改 → _save()` 三步,**中间没有锁**:
+  load/save 各自只保证单步原子,跨两步的复合操作就会丢数据 ——
+  两个并发请求各自读到 10 行、各自追加写回,后写的那次把前一次的改动整个覆盖,
+  而**双方都收到 `{"ok": true}`**,数据少一条且事后无法追溯。
+  现在统一走 `_mutation()`:在同一把模型锁里完成「读→改→写」,并支持 `commit=False` 放弃写入
+  (404/校验失败时不写盘)。`duty` 的两处跨对象复合写(删记录+恢复原报修状态、标记已处理+追加处理记录)同样收进锁内。
+  **反向验证过**:把 `handle_post` 退回旧写法,新测试立刻失败(实测只存 1 行)。
+- **电表设置页整页抛错**:`meterForm.js` 里 `var icon = m.icon` 遮蔽了全局 `icon()` 助手,
+  同函数内 `icon('x')` 变成"把字符串当函数调" → 渲染即崩。
+- **弹窗「传图片」按钮不可用**:`modals.js` 里 `const icon = getElementById('modal-icon')` 同样遮蔽,
+  弹窗内 `icon('camera')` 直接炸。这一处没有任何测试覆盖,是扫同类隐患时发现的。
+  两处变量改名(`iconVal`/`iconEl`),并加静态护栏:声明了 `icon` 变量又调用 `icon(...)` 直接红。
 
-### 新增测试
+### 改进(UI)
 
-`tests/test_states.py`(**10 项**):
-- 三档助手契约:空态结构(图标/标题/提示/可选按钮)、**自由文本必须转义**、
-  `emptyRowHtml` 的 colspan、骨架行列数(传 0 也要给出可用最小骨架)
-- 渲染函数里**不许再出现裸的空态句子**(`textContent = '还没有…'` 直接红)
-- 骨架必须铺在**第一次 await 之前**,且必须有 `clearSkeletons()` 兜底
-- `states.js` 必须在消费者之前加载;CSS 里空态/骨架样式齐全,
-  且骨架动画在 reduced-motion 下关闭
+- **界面 emoji 收尾:405 → 0**(只剩 `icons.js` 里 emoji→图标名的兼容映射与源码注释):
+  toast/提示前缀 `⚠️✅✓💡` 等 40 处去掉(状态由 toast 类型表达,不需要第二套信号);
+  弹窗图标 36 处改用 sprite 名(`alert`/`trash`/`store`/`upload`…),`modals.js` 的 icon 参数
+  支持图标名、老 emoji 仍当文字兜底;目录显示/提醒横幅/欢迎语/建议充值 chip/处理记录标记等 17 处改用 `icon()`;
+  删掉无人使用却仍被 `admin.js` 引用的 `SETTINGS_ICONS`,新增表的默认图标改从 `METER_ICON_LIB` 取
+- **图表配色不再写死**:`utils.js` 新增 `cssVar()`;周报参考柱色与饼图扇区描边改用
+  `--chart-muted` / `--chart-border`(canvas 拿不到 CSS 级联,必须显式读变量)
+- **清掉 30 个死 CSS class**(3348 → **3143 行**):判据是「CSS 复合/后代选择器要求所有 class
+  同时命中,所以只要有一个类零引用,整条选择器永远匹配不到」。删除/裁剪 55 处,
+  注释保留 271 条。**用像素对比验证**:暗/亮 × 桌面/移动 四组截图 5/6 完全一致,
+  唯一差异(报表页 dark-390 的 0.8%)经 `getBoundingClientRect` 逐元素核对确认**几何完全一致**,
+  属渲染会话的文字抗锯齿抖动
 
 ### 工程
 
-`test_report_store_switch.py` / `test_frontend_refresh.py` 的 node 沙箱补了空态/骨架桩
-(它们加载 readings.js,而 readings.js 现在会调这些助手)
+- **版本号纪律修正**:不再按改动次数递增。平时改动只做本地提交(不 bump、不推送),
+  发版时用新增的 `scripts/next-version.sh` 从 **GitHub 已发布版本**推导下一版
+  (`--patch/--minor/--major`,`--apply` 写入),只加一节 CHANGELOG,一次推送。
+  脚本不自己 push、不自己发 Release。文档写入 `AGENTS.md` 与 `CONTRIBUTING.md` 发布清单
+- **文档漂移修正**:`AGENTS.md` 的「全部 33 个脚本」→ 实际 34(并加护栏);
+  `docs/ARCHITECTURE.md` 9 张表的「行数」列整列删除(纯漂移、对读者无价值),
+  顺手修好 3 处表头/分隔行列数不一致与 1 处 `|| Docker` 畸形行
+- **仓库清理**:删除陈旧分支 `refactor/modules`(2026-10-25,已被 main 完全包含,零提交损失)
+
+### 新增测试(+4 项,共 856)
+
+- `tests/test_concurrency.py`(2 项):可控延迟撑大窗口,断言并发两次创建两行都在、
+  并发删除+创建互不覆盖
+- `test_icon_system.py` 新增「不许用 `icon` 当局部变量名」静态护栏
+- `test_docs_consistency.py` 新增「文档里写的脚本数必须等于 `index.html` 实际引入数」
 
 ### ⬆️ 升级
 
+⚠️ **建议升级**:本次包含问题修复
 - 🍎 macOS:下载下方 DMG 覆盖安装
 - 🐳 Docker:`docker compose pull && docker compose up -d`
 - 🌐 Web:浏览器强制刷新 (`Ctrl/Cmd+Shift+R`)
 
 ---
 
-**Full Changelog**: https://github.com/zz3656/meter-stats/compare/v0.5.13...v0.5.14
+**Full Changelog**: https://github.com/zz3656/meter-stats/compare/v0.5.14...v0.5.15
 
