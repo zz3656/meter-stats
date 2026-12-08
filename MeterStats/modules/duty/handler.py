@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from utils import send_json, read_body
-from storage import log, get_data_dir
+from storage import get_lock, log, get_data_dir
 from modules._base import JsonModelHandler
 
 _now = datetime.now
@@ -89,6 +89,18 @@ def handle_put_duty(handler, path_clean: str):
 
 
 def handle_delete_duty(handler, path_clean: str):
+    """删除工作记录。
+
+    ⚠️ 整个「查找 → 恢复原记录状态 → 删图片 → 删记录 → 写盘」必须在一把锁内完成,
+    否则并发两次删除会各自读到同一份旧数据、各自写回 —— 后写的那次把前者覆盖掉
+    (双方都收到 ok:true,数据却少删/多留一条)。锁在这里拿,内部用 _save_unlocked。
+    """
+    lock = get_lock("duty")
+    with lock:
+        _delete_duty_locked(handler, path_clean)
+
+
+def _delete_duty_locked(handler, path_clean: str):
     """DELETE /api/duty/{id}
 
     如果删除的是"处理"类型记录，自动将原始报修记录恢复为"未处理"状态。
@@ -137,7 +149,7 @@ def handle_delete_duty(handler, path_clean: str):
 
         # 删除记录
         new_list = [r for r in data if str(r.get("id")) != rid]
-        _h._save(new_list)
+        _h._save_unlocked(new_list)
         log(f"  -- 删除工作记录 {rid}")
         send_json(handler, 200, {"ok": True})
     except Exception as e:
@@ -433,6 +445,24 @@ def handle_post_duty_handle(handler, path_clean: str):
         if not handle_time:
             handle_time = _now().strftime("%Y-%m-%d %H:%M:%S")
 
+        # 「标记原记录 + 追加处理记录」是跨两个对象的复合写,必须在同一把锁内
+        # 完成读取与写回,否则并发两次处理会让其中一次的改动凭空消失。
+        lock = get_lock("duty")
+        with lock:
+            _apply_duty_handle(handler, rid, handle_time, handle_shift, handle_method,
+                               note, method_imgs, body)
+    except Exception as e:
+        log(f"  [ERROR] handle_post_duty_handle: {e}")
+        import traceback
+        log(traceback.format_exc())
+        send_json(handler, 500, {"error": f"服务器内部错误: {e}"})
+
+
+def _apply_duty_handle(handler, rid, handle_time, handle_shift, handle_method,
+                       note, method_imgs, body):
+    """已持锁:改原记录状态 + 追加处理记录,一次写盘。"""
+    from utils import send_json
+    try:
         data = _h._load()
         existing, idx = _h._find_by_id(data, rid)
         if existing is None:
@@ -464,7 +494,7 @@ def handle_post_duty_handle(handler, path_clean: str):
             handle_row["images"] = handle_imgs
         data.append(handle_row)
 
-        _h._save(data)
+        _h._save_unlocked(data)
         log(f"  OK 处理工作记录 {rid} → 新记录 {handle_id}")
         send_json(handler, 200, {"ok": True, "handle_id": handle_id})
     except Exception as e:

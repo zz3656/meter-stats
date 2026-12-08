@@ -23,6 +23,7 @@ from urllib.parse import parse_qs
 
 from storage import load_json, save_json, get_lock, log
 from utils import send_json, read_body
+from contextlib import contextmanager
 
 
 def get_data_paths() -> dict:
@@ -61,6 +62,16 @@ def _paginate(data: list, page: int, limit: int) -> tuple[list, int]:
     return data[start:end], total
 
 
+class _Mutation:
+    """_mutation() 的载体:`.data` 是当前数据,`.commit = False` 可放弃写入。"""
+
+    __slots__ = ("data", "commit")
+
+    def __init__(self, data: list) -> None:
+        self.data = data
+        self.commit = True
+
+
 class JsonModelHandler:
     """JSON 模型 CRUD 基类，子类只需声明 model 名称。
 
@@ -95,6 +106,32 @@ class JsonModelHandler:
         with lock:
             save_json(self._path(), data)
 
+    def _save_unlocked(self, data: list) -> None:
+        """写盘但**不加锁** —— 只能由已经持有本模型锁的代码调用(_mutation 内部)。"""
+        save_json(self._path(), data)
+
+    @contextmanager
+    def _mutation(self) -> "object":
+        """在模型锁内完成「读 → 改 → 写」的原子操作。
+
+        为什么需要:`load` / `save` 各自只保证**单步**原子性。跨两步的复合操作
+        (追加一行、删一行、改字段)如果不在同一把锁里,两个并发请求会各自读到
+        N 行、各自写回 —— 后写的那次把前一次的改动整个覆盖掉,而**双方都收到
+        `ok: true`**。这就是经典的 lost update:数据静默少一条,事后无法追溯。
+
+        用法(默认提交;要放弃写入就把 commit 置 False):
+            with self._mutation() as m:
+                m.data.append(row)
+                if 条件不满足:
+                    m.commit = False
+        """
+        lock = get_lock(self.model)
+        with lock:
+            mut = _Mutation(self._load())
+            yield mut
+            if mut.commit:
+                self._save_unlocked(mut.data)
+
     # ------- 通用 CRUD -------
     def handle_get(self, handler, path_clean: str = "") -> None:
         """GET 列表接口，支持可选分页: ?page=1&limit=50。
@@ -121,9 +158,9 @@ class JsonModelHandler:
         if err:
             send_json(handler, 400, {"error": err})
             return
-        data = self._load()
-        data.append(row)
-        self._save(data)
+        # 读-改-写必须在同一把锁里:否则并发两写会互相覆盖(lost update)
+        with self._mutation() as mut:
+            mut.data.append(row)
         log(f"  ++ 新增{self.model} {row.get('id', '')}")
         send_json(handler, 200, {"ok": True, "row": row})
 
@@ -135,56 +172,59 @@ class JsonModelHandler:
         """
         rid = self._extract_id(path_clean)
         body = read_body(handler)
-        data = self._load()
 
         if not rid:
             row, err = self._create_row(body)
             if err:
                 send_json(handler, 400, {"error": err})
                 return
-            data.append(row)
-            self._save(data)
+            with self._mutation() as mut:
+                mut.data.append(row)
             log(f"  ++ 新增{self.model} {row.get('id', '')}")
             send_json(handler, 200, {"ok": True, "row": row})
             return
 
-        existing, idx = self._find_by_id(data, rid)
-        if existing is None:
-            send_json(handler, 404, {"error": f"未找到 {rid}"})
-            return
+        # 更新也必须在锁内完成「查找 → 改字段 → 写回」
+        with self._mutation() as mut:
+            existing, idx = self._find_by_id(mut.data, rid)
+            if existing is None:
+                mut.commit = False
+                send_json(handler, 404, {"error": f"未找到 {rid}"})
+                return
 
-        # 优先级 1:子类提供 _update_fields(existing, body) → 完全自定义
-        updater = getattr(self, "_update_fields", None)
-        if updater:
-            updater(existing, body)
-        elif self.updatable_fields:
-            # 优先级 2:子类仅提供白名单 → 只接受白名单中的字段
-            # id 始终不允许通过 PUT 修改(避免主键冲突)
-            for k in self.updatable_fields:
-                if k in body:
-                    existing[k] = body[k]
-        else:
-            # 优先级 3:子类既无 _update_fields 又无 updatable_fields
-            # → 拒绝所有更新,避免默认接收任意 body 字段的安全隐患。
-            log(f"  [WARN] {self.model} handler 未声明 updatable_fields,拒绝更新 {rid}")
-            send_json(handler, 500, {
-                "error": f"{self.model} handler 未声明 updatable_fields 白名单,拒绝更新以保证安全",
-            })
-            return
+            # 优先级 1:子类提供 _update_fields(existing, body) → 完全自定义
+            updater = getattr(self, "_update_fields", None)
+            if updater:
+                updater(existing, body)
+            elif self.updatable_fields:
+                # 优先级 2:子类仅提供白名单 → 只接受白名单中的字段
+                # id 始终不允许通过 PUT 修改(避免主键冲突)
+                for k in self.updatable_fields:
+                    if k in body:
+                        existing[k] = body[k]
+            else:
+                # 优先级 3:子类既无 _update_fields 又无 updatable_fields
+                # → 拒绝所有更新,避免默认接收任意 body 字段的安全隐患。
+                mut.commit = False
+                log(f"  [WARN] {self.model} handler 未声明 updatable_fields,拒绝更新 {rid}")
+                send_json(handler, 500, {
+                    "error": f"{self.model} handler 未声明 updatable_fields 白名单,拒绝更新以保证安全",
+                })
+                return
 
-        data[idx] = existing
-        self._save(data)
+            mut.data[idx] = existing
         log(f"  OK 更新{self.model} {rid}")
         send_json(handler, 200, {"ok": True, "row": existing})
 
     def handle_delete(self, handler, path_clean: str = "") -> None:
         rid = self._extract_id(path_clean)
-        data = self._load()
-        new_list = [r for r in data if str(r.get("id")) != rid]
-        if len(new_list) == len(data):
-            send_json(handler, 404, {"error": f"未找到 {rid}"})
-            return
-        self._save(new_list)
+        with self._mutation() as mut:
+            kept = [r for r in mut.data if str(r.get("id")) != rid]
+            if len(kept) == len(mut.data):
+                mut.commit = False
+                send_json(handler, 404, {"error": f"未找到 {rid}"})
+                return
+            mut.data[:] = kept
         log(f"  -- 删除{self.model} {rid}")
         send_json(handler, 200, {"ok": True})
 
