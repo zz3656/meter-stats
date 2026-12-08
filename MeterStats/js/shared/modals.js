@@ -1,14 +1,21 @@
 function showModal(opts) {
   return new Promise(resolve => {
     const backdrop = document.getElementById('modal-backdrop');
-    const icon = document.getElementById('modal-icon');
+    const iconEl = document.getElementById('modal-icon');   // 别叫 icon:会遮蔽全局 icon() 助手
     const title = document.getElementById('modal-title');
     const body = document.getElementById('modal-body');
     const cancelBtn = document.getElementById('modal-cancel');
     const confirmBtn = document.getElementById('modal-confirm');
 
-    icon.textContent = opts.icon || '!';
-    icon.className = 'modal-icon' + (opts.iconKind === 'warn' ? ' warn'
+    // icon 传 sprite 名(如 'alert' / 'trash') → 渲染线性图标;
+    // 传其它字符(老调用方的 emoji)→ 原样当文字,避免一次性改动所有调用方就崩。
+    var iconName_ = String(opts.icon || '');
+    if (iconName_ && /^[a-z0-9-]+$/.test(iconName_)) {
+      iconEl.innerHTML = icon(iconName_);
+    } else {
+      iconEl.textContent = iconName_ || '!';
+    }
+    iconEl.className = 'modal-icon' + (opts.iconKind === 'warn' ? ' warn'
       : opts.iconKind === 'info' ? ' info' : '');
     title.textContent = opts.title || '确认';
     body.innerHTML = opts.body || '';

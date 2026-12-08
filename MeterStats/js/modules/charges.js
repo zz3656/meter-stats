@@ -69,7 +69,7 @@ function submitChargeAdd(source) {
     var conflict = findChargeConflictFor(charge);
     if (conflict) {
         showModal({
-            title: '这笔充值和抄表对不上', icon: '⚠️', iconKind: 'warn',
+            title: '这笔充值和抄表对不上', icon: 'alert', iconKind: 'warn',
             body: '<p style="margin:0 0 10px;line-height:1.6">' + escapeHtml(conflict.reason) + '</p>'
                 + '<p style="margin:0;opacity:0.75;line-height:1.6">充值额是<strong>新充进去的表字数</strong>'
                 + '(表底会往上跳的那部分),不是当前表底。确认无误可改用「待确认」提交。</p>',
@@ -80,7 +80,7 @@ function submitChargeAdd(source) {
 
     setSubmitting(true);
     Api.charges.create(charge).then(function() {
-        showAlert('✓ ' + date + ' 充值记录已保存', 'success');
+        showAlert('' + date + ' 充值记录已保存', 'success');
         window.MeterForm.clear(ctx.prefix);
         var noteEl = document.getElementById(ctx.note);
         if (noteEl) noteEl.value = '';

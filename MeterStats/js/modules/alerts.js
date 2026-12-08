@@ -49,7 +49,7 @@ function renderChargeAlert(readings, charges) {
         const targetKwh = dailyUsage * targetDays;
         const needChargeKwh = Math.max(0, targetKwh - remaining);
         const suggestAmount = needChargeKwh * ELECTRICITY_PRICE;
-        suggestHtml = `<span class="suggest-chip">💡 建议充值 ¥ ${suggestAmount.toFixed(0)}</span>`;
+        suggestHtml = `<span class="suggest-chip">${icon('bulb')} 建议充值 ¥ ${suggestAmount.toFixed(0)}</span>`;
       }
       const cls = m.key === 'private_room' ? 'private' : m.key;
       const daysText = hasUsage ? `${daysLeft.toFixed(1)} 天` : '—';
@@ -194,7 +194,7 @@ function renderStats(readings, charges) {
       <div class="total-info">
         <div>日均 ${(monthTotal / monthDays).toFixed(1)} 度</div>
         <div>累计 ${cumTotal.toFixed(0)} 度 · 日均 ${(cumTotal / totalDays).toFixed(1)}</div>
-        ${monthChargeKwh > 0 ? `<div style="color:var(--warn);font-weight:600;">⚡ 本月已充 ${monthChargeKwh.toFixed(0)} 度 ≈ ¥ ${monthChargeYuan.toFixed(2)}</div>` : ''}
+        ${monthChargeKwh > 0 ? `<div style="color:var(--warn);font-weight:600;">${icon('zap')} 本月已充 ${monthChargeKwh.toFixed(0)} 度 ≈ ¥ ${monthChargeYuan.toFixed(2)}</div>` : ''}
       </div>
     </div>
   `;

@@ -125,7 +125,7 @@ function renderReadingTable(readings) {
         btn.addEventListener('click', function() {
             var date = btn.dataset.date;
             showModal({
-                title: '删除抄表记录', icon: '🗑️',
+                title: '删除抄表记录', icon: 'trash',
                 body: '确认删除 <strong>' + date + '</strong> 的抄表记录?<br><span style="opacity:0.7">此操作不可恢复。</span>',
                 confirmText: '删除'
             }).then(function(ok) {
@@ -192,7 +192,7 @@ function renderWaterTable() {
         btn.addEventListener('click', function() {
             var date = btn.dataset.date;
             showModal({
-                title: '删除水电表底', icon: '🗑️',
+                title: '删除水电表底', icon: 'trash',
                 body: '确认删除 <strong>' + date + '</strong> 的水电表底记录?<br><span style="opacity:0.7">此操作不可恢复。</span>',
                 confirmText: '删除'
             }).then(function(ok) {
@@ -212,7 +212,7 @@ function renderWaterTable() {
 function confirmNonTodayEdit(recordLabel, recordDate) {
     if (recordDate === todayStr()) return Promise.resolve(true);
     return showModal({
-        title: '修改非当日记录', icon: '⚠️', iconKind: 'warn',
+        title: '修改非当日记录', icon: 'alert', iconKind: 'warn',
         body: '你正在修改 <strong>' + recordDate + '</strong> 的记录。<br><span style="opacity:0.7">该记录不是今日录入,请确认修改内容无误后继续。</span>',
         confirmText: '确认修改', confirmKind: 'primary'
     }).then(function(ok) { return !!ok; });
@@ -257,7 +257,7 @@ function enterEditMode(date, type) {
                 var conflict = allReadings.find(function(r) { return r.date === newDate; });
                 if (conflict && newDate !== date) {
                     showModal({
-                        title: '覆盖已有数据', icon: '⚠️', iconKind: 'warn',
+                        title: '覆盖已有数据', icon: 'alert', iconKind: 'warn',
                         body: '<strong>' + newDate + '</strong> 已存在抄表记录,合并(覆盖)它吗?',
                         confirmText: '覆盖', confirmKind: 'primary'
                     }).then(function(overOK) {
@@ -282,7 +282,7 @@ function enterEditMode(date, type) {
                         programming: document.getElementById('reading-edit-programming').checked,
                     }
                 )).then(function() {
-                    showAlert('✓ ' + date + ' 抄表已更新为 ' + newDate, 'success');
+                    showAlert('' + date + ' 抄表已更新为 ' + newDate, 'success');
                     closeReadingEditModal();
                     refreshAndRender();
                 }).catch(function(err) {
@@ -365,7 +365,7 @@ function enterWaterEditMode(date) {
                 }
 
                 function finishWaterEdit() {
-                    showAlert('✓ ' + date + ' 水电表底已更新', 'success');
+                    showAlert('' + date + ' 水电表底已更新', 'success');
                     closeWaterEditModal();
                     refreshAndRender();
                 }
@@ -440,7 +440,7 @@ function renderChargeTable(charges) {
             : '';
         var actions = '';
         if (pending) {
-            actions += '<button class="edit-btn" data-action="confirm-charge" data-id="' + c.id + '" style="color:var(--success);">✓ 确认到账</button> ';
+            actions += '<button class="edit-btn" data-action="confirm-charge" data-id="' + c.id + '" style="color:var(--success);">确认到账</button> ';
         }
         actions += '<button class="edit-btn" data-action="edit-charge" data-id="' + c.id + '">编辑</button> ' +
                   '<button class="delete-btn" data-action="delete-charge" data-id="' + c.id + '">删除</button>';
@@ -460,13 +460,13 @@ function renderChargeTable(charges) {
             var id = btn.dataset.id;
             var target = (charges || []).find(function(c) { return c.id === id; });
             showModal({
-                title: '确认充值到账', icon: '✅',
+                title: '确认充值到账', icon: 'check',
                 body: '确认 <strong>' + (target ? target.date : '') + '</strong> 的充值已到账?<br><span style="opacity:0.7">确认后将计入日报/月报等所有统计。</span>',
                 confirmText: '确认到账'
             }).then(function(ok) {
                 if (!ok) return;
                 Api.charges.confirm(id).then(function() {
-                    showAlert('✓ 充值已确认到账', 'success');
+                    showAlert('充值已确认到账', 'success');
                     refreshAndRender();
                 }).catch(function(err) { showAlert('确认失败: ' + (err.message || err), 'error'); });
             });
@@ -483,7 +483,7 @@ function renderChargeTable(charges) {
             var target = (charges || []).find(function(c) { return c.id === id; });
             if (!target) return;
             showModal({
-                title: '删除充值记录', icon: '🗑️',
+                title: '删除充值记录', icon: 'trash',
                 body: '确认删除 <strong>' + target.date + '</strong> 的充值记录?<br><span style="opacity:0.7">此操作不可恢复。</span>',
                 confirmText: '删除'
             }).then(function(ok) {
@@ -558,7 +558,7 @@ function enterChargeEditMode(id) {
 
                 setSubmitting(true);
                 Api.charges.update(id, updated).then(function() {
-                    showAlert('✓ ' + c.date + ' 充值记录已更新', 'success');
+                    showAlert('' + c.date + ' 充值记录已更新', 'success');
                     closeChargeEditModal();
                     refreshAndRender();
                 }).catch(function(err) {

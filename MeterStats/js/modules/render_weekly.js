@@ -114,7 +114,7 @@ function loadWeeklyReport() {
         data: {
           labels: mKeys.map(k => METER_META(k).label),
           datasets: [
-            { label: '上上周', data: data.map(d => d.p), backgroundColor: '#cbd5e1', borderRadius: 5, maxBarThickness: 38 },
+            { label: '上上周', data: data.map(d => d.p), backgroundColor: cssVar('--chart-muted', '#cbd5e1'), borderRadius: 5, maxBarThickness: 38 },
             { label: '上周', data: data.map(d => d.t), backgroundColor: mKeys.map(k => METER_META(k).color), borderRadius: 5, maxBarThickness: 38 },
           ],
         },
@@ -191,7 +191,7 @@ function copyWeeklyReport() {
   const lines = [`【${weekStr} 每周汇报】`, `目标周: ${range.start} ~ ${range.end}`, `对比周: ${prevStart} ~ ${prevEnd}`, ''];
 
   // 区域用电对比
-  lines.push('⚡ 区域用电对比(度):');
+  lines.push('区域用电对比(度):');
   let totalT = 0, totalP = 0;
   for (const k of mKeys) {
     const t = calcPeriodUsage(readings, charges, k, range.start, range.end);
@@ -211,7 +211,7 @@ function copyWeeklyReport() {
   // 排练/编程
   const tTags = countTags(readings, range.start, range.end);
   const pTags = countTags(readings, prevStart, prevEnd);
-  lines.push(`🎭 排练: 上周${tTags.rehearsal}次 / 上上周${pTags.rehearsal}次, 编程: 上周${tTags.programming}次 / 上上周${pTags.programming}次`);
+  lines.push(`排练: 上周${tTags.rehearsal}次 / 上上周${pTags.rehearsal}次, 编程: 上周${tTags.programming}次 / 上上周${pTags.programming}次`);
   lines.push('');
 
   // 空调趋势
@@ -220,14 +220,14 @@ function copyWeeklyReport() {
   if (acP.kwh > 0) {
     const acChange = ((acT.kwh - acP.kwh) / acP.kwh) * 100;
     const trend = acChange > 5 ? '上涨' : acChange < -5 ? '下降' : '持平';
-    lines.push(`❄️ ${LABELS('ac')}电费: 上周${acT.kwh.toFixed(1)}度 → 上上周${acP.kwh.toFixed(1)}度,同比${trend}${acChange > 0 ? '+' : ''}${acChange.toFixed(1)}%`);
+    lines.push(`${LABELS('ac')}电费: 上周${acT.kwh.toFixed(1)}度 → 上上周${acP.kwh.toFixed(1)}度,同比${trend}${acChange > 0 ? '+' : ''}${acChange.toFixed(1)}%`);
   } else {
-    lines.push(`❄️ ${LABELS('ac')}电费: 上周${acT.kwh.toFixed(1)}度(上上周无数据)`);
+    lines.push(`${LABELS('ac')}电费: 上周${acT.kwh.toFixed(1)}度(上上周无数据)`);
   }
   lines.push('');
 
   const text = lines.join('\n');
-  copyTextWithFallback(text, '✓ 每周汇报已复制,可直接粘贴到群里');
+  copyTextWithFallback(text, '每周汇报已复制,可直接粘贴到群里');
 }
 
 // ===== 初始化 =====

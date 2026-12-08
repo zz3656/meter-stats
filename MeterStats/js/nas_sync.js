@@ -27,8 +27,8 @@ async function loadNasConfig() {
     }
     if (hint) {
       hint.textContent = res.nas_pass_set
-        ? '✅ 已配置远端账号：' + (res.nas_user || '—') + '（密码已保存，留空即不改动）'
-        : '⚠️ 尚未配置远端账号密码 —— 远端 v0.4.1 起接口需要登录，填好账号密码才能同步。';
+        ? '已配置远端账号：' + (res.nas_user || '—') + '（密码已保存，留空即不改动）'
+        : '尚未配置远端账号密码 —— 远端 v0.4.1 起接口需要登录，填好账号密码才能同步。';
     }
   } catch (e) {
     if (hint) hint.textContent = '读取 NAS 配置失败: ' + (e.message || e);
@@ -60,7 +60,7 @@ async function saveNasConfig() {
   try {
     const res = await Api.admin.saveNasConfig(body);
     if (res && res.ok) {
-      showAlert('✅ NAS 凭据已保存', 'success');
+      showAlert('NAS 凭据已保存', 'success');
       await loadNasConfig();
     } else {
       showAlert('保存失败: ' + ((res && res.error) || '未知错误'), 'error');
@@ -125,12 +125,12 @@ async function adminSyncFromNAS() {
 
     // 确认弹窗
     const ok = await showModal({
-      icon: '🔄',
+      icon: 'refresh',
       iconKind: 'warn',
       title: '确认从 NAS 同步数据？',
       body: `将从 <b>${remoteUrl}</b> 拉取以下 ${fileNames.length} 个文件覆盖本地数据：<br><br>`
         + `<code>${fileNames.join(', ')}</code><br><br>`
-        + `⚠️ 本地现有数据会被覆盖，但同步前会自动备份到 backup/ 目录。`,
+        + `本地现有数据会被覆盖，但同步前会自动备份到 backup/ 目录。`,
       confirmText: '确认同步',
       cancelText: '取消',
       confirmKind: 'danger',
@@ -157,7 +157,7 @@ async function adminSyncFromNAS() {
     await renderAll();
 
     if (syncedCount > 0) {
-      showAlert(`✅ 已从 NAS 同步 ${syncedCount} 个数据文件`, 'success');
+      showAlert(`已从 NAS 同步 ${syncedCount} 个数据文件`, 'success');
       setTimeout(() => { if (typeof loadBackupList === 'function') loadBackupList(); }, 500);
     } else {
       showAlert('同步完成但没有写入新数据（可能和本地一致）', 'info');

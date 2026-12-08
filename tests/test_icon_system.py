@@ -123,5 +123,34 @@ class TestNoChromeEmoji(unittest.TestCase):
         self.assertEqual(offenders, [], "JS 渲染的标题里还有 emoji:\n" + "\n".join(offenders))
 
 
+class TestNoIconShadowing(unittest.TestCase):
+    """局部变量不许叫 `icon` —— 它会遮蔽全局 icon() 助手。
+
+    **真事故**(2026-11-27,两次):
+      - `meterForm.js` 的 `var icon = m.icon` → 同一函数里 `icon('x')` 变成"把字符串当函数调",
+        电表设置页整页抛错
+      - `modals.js` 的 `const icon = getElementById('modal-icon')` → 弹窗里 `icon('camera')`
+        同样炸,「传图片」按钮直接不可用
+    两者都是"改图标时顺手用了 icon 当变量名",静态扫一遍就能拦住。
+    """
+
+    LOCALS = re.compile(r"\b(?:var|let|const)\s+icon\b")
+    CALLS = re.compile(r"(?<!window\.)(?<![\w.$])icon\(")
+
+    def test_no_local_named_icon(self) -> None:
+        offenders = []
+        for f in _js_files():
+            src = f.read_text(encoding="utf-8")
+            if not self.LOCALS.search(src):
+                continue
+            # 同一个文件里既声明了 icon 变量、又直接调 icon(...) → 极可能踩遮蔽
+            if self.CALLS.search(src):
+                line = src[:self.LOCALS.search(src).start()].count("\n") + 1
+                offenders.append(f"{f.relative_to(MS)}:{line} 声明了 icon 变量,同文件又调用 icon(...)")
+        self.assertEqual(offenders, [],
+                         "局部变量用了 `icon`,会遮蔽全局 icon() 助手(改叫 iconEl / iconVal):\n"
+                         + "\n".join(offenders))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -23,11 +23,12 @@ function loadImageDirConfig() {
     fetch(imageApiUrl())
       .then(r => r.json()).then(res => {
         if (!res.ok) return;
-        dirEl.textContent = res.image_dir ? ('📁 ' + res.image_dir) : '📁 默认: ' + (res.data_dir || '') + '/images';
+        dirEl.innerHTML = icon('folder') + ' ' +
+          (res.image_dir ? res.image_dir : ('默认: ' + (res.data_dir || '') + '/images'));
         // 当前目录填进输入框，用户可直接改（不再依赖不存在的 hidden input）
         const dirInput = document.getElementById('image-dir-input');
         if (dirInput) dirInput.value = res.image_dir || '';
-        if (statsEl) statsEl.textContent = '📊 图片数量: ' + res.image_count + ' 张, 总大小: ' + formatBytes(res.total_size);
+        if (statsEl) statsEl.innerHTML = icon('chart-bar') + ' 图片数量: ' + res.image_count + ' 张, 总大小: ' + formatBytes(res.total_size);
 
         // Docker 下由 METER_IMAGE_DIR 环境变量控制，不允许改（后端会 400）
         const locked = res.customizable === false;
@@ -37,9 +38,9 @@ function loadImageDirConfig() {
         if (pickBtn) pickBtn.style.display = locked ? 'none' : '';
         if (saveBtn) saveBtn.style.display = locked ? 'none' : '';
         if (wrapEl && locked) wrapEl.style.display = 'none';
-        if (locked && dirEl) dirEl.textContent = '🔒 ' + res.image_dir + '（Docker 下由 METER_IMAGE_DIR 控制）';
+        if (locked && dirEl) dirEl.innerHTML = icon('lock') + ' ' + res.image_dir + '（Docker 下由 METER_IMAGE_DIR 控制）';
       }).catch(() => {
-        dirEl.textContent = '⚠️ 后端未更新，请重启服务后生效';
+        dirEl.textContent = '后端未更新，请重启服务后生效';
         if (statsEl) statsEl.textContent = '';
       });
   };
@@ -98,7 +99,7 @@ async function saveImageDirInput() {
     });
     const json = await res.json();
     if (json.ok) {
-      showToast('✅ 已保存: ' + json.image_dir, 'success');
+      showToast('已保存: ' + json.image_dir, 'success');
       loadImageDirConfig();
     } else {
       showToast('保存失败: ' + (json.error || '未知错误'), 'error');

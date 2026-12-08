@@ -135,14 +135,14 @@ function copyDayUsage() {
         if (!byId.has(c.charge_id)) byId.set(c.charge_id, { date: c.date, meters: [] });
         byId.get(c.charge_id).meters.push(c.label);
       }
-      lines.push(`⚠️ 已忽略 ${byId.size} 笔与抄表对不上的充值(不计入上面的用电量)`);
+      lines.push(`已忽略 ${byId.size} 笔与抄表对不上的充值(不计入上面的用电量)`);
       for (const info of byId.values()) {
         lines.push(`   ${info.date} ${info.meters.join('、')} —— 疑似把抄表读数填进了充值栏,请到「用电记录 → 充值」核对删除`);
       }
     }
   }
   const text = lines.join('\n');
-  copyTextWithFallback(text, '✓ 单天用电已复制,可直接粘贴到群里');
+  copyTextWithFallback(text, '单天用电已复制,可直接粘贴到群里');
 }
 
 // copyTextWithFallback 的**唯一实现**在 js/helpers/utils.js(带 macOS 原生桥)。

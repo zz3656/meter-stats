@@ -49,7 +49,7 @@ function drawPieChart(canvasId, data, setChart) {
         data: data.usage,
         backgroundColor: (window.METER_KEYS || []).map(k => COLORS(k)),
         borderWidth: 2,
-        borderColor: 'rgba(0,0,0,0.08)',
+        borderColor: cssVar('--chart-border', 'rgba(0,0,0,0.08)'),
       }],
     },
     options: {

@@ -42,7 +42,7 @@ function addDuty(duty_type, record_time, shift, status, fault_area, note, images
     // 图片挂在「备注」栏
     if (images && images.length) payload.note_image_filenames = images;
     Api.duty.create(payload)
-        .then(function() { refreshDuty(); showAlert('✓ 工作记录已添加', 'success'); })
+        .then(function() { refreshDuty(); showAlert('工作记录已添加', 'success'); })
         .catch(function(err) { showAlert("添加失败: " + err, 'error'); });
 }
 
@@ -73,7 +73,7 @@ function handleDuty(id, handle_time, handle_shift, handle_method, note, images) 
     // 图片挂在「处理方案」栏
     if (images && images.length) payload.method_image_filenames = images;
     Api.duty.handle(id, payload)
-        .then(function() { refreshDuty(); showAlert('✓ 已标记为已处理', 'success'); })
+        .then(function() { refreshDuty(); showAlert('已标记为已处理', 'success'); })
         .catch(function(err) { showAlert("处理失败: " + err, 'error'); });
 }
 
@@ -108,7 +108,7 @@ function renderDutyTable(dutyList, filterMonth) {
     tbody.innerHTML = sorted.map(function(d) {
         var statusColor = d.status === '已处理' ? 'var(--success)' : 'var(--warn)';
         var isHandle = d.duty_type === '处理';
-        var displayType = isHandle ? '🔧 处理记录' : escapeHtml(d.duty_type || '—');
+        var displayType = isHandle ? (icon('wrench') + ' 处理记录') : escapeHtml(d.duty_type || '—');
         var displayHandle = isHandle ? escapeHtml(d.note || '—') : escapeHtml(d.handle_method || '—');
         var displayNote = isHandle ? '' : escapeHtml(d.note || '—');
         var images = (d.images || []);
@@ -135,11 +135,11 @@ function renderDutyTable(dutyList, filterMonth) {
     tbody.querySelectorAll('[data-action="del-duty"]').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var id = btn.dataset.id;
-            showModal({ title: '删除记录', body: '确定删除这条工作记录?', icon: '🗑', confirmText: '删除', confirmKind: 'danger' })
+            showModal({ title: '删除记录', body: '确定删除这条工作记录?', icon: 'trash', confirmText: '删除', confirmKind: 'danger' })
                 .then(function(ok) {
                     if (!ok) return;
                     Api.duty.delete(id).then(function() {
-                        showAlert('✓ 已删除', 'success');
+                        showAlert('已删除', 'success');
                         refreshDuty();
                     }).catch(function(e) { showAlert('删除失败:' + e.message, 'error'); });
                 });

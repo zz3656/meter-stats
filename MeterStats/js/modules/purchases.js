@@ -87,7 +87,7 @@ function renderPurchaseTable(purchases) {
         var isBuyRecord = p.kind === 'purchase';
         var done = isBuyRecord || p.status === 'stocked' || p.status === 'purchased';
         var actionCell = done
-            ? '<span style="color:var(--success);font-size:12px;font-weight:600;">✓ ' + (isBuyRecord ? '购买记录' : '已购买') + '</span>'
+            ? '<span style="color:var(--success);font-size:12px;font-weight:600;">' + (isBuyRecord ? '购买记录' : '已购买') + '</span>'
             : '<button class="save-btn" data-action="confirm-purchase" data-id="' + p.id + '">购买</button>';
         var kindBadge = isBuyRecord
             ? '<span style="font-size:11px;color:var(--success);border:1px solid var(--success);border-radius:4px;padding:0 4px;margin-right:4px;">购买</span>'
@@ -114,7 +114,7 @@ function renderPurchaseTable(purchases) {
                 title: '购买',
                 body: '确认已购买「<strong>' + escapeHtml(nameCell) + '</strong>」（' + escapeHtml(qtyCell) + '）?<br>' +
                       '<span style="color:var(--text-muted);font-size:12px;">购买后会保留申购记录，并新增一条购买记录。</span>',
-                icon: '🛒',
+                icon: 'cart',
                 confirmText: '购买',
                 confirmKind: 'primary',
                 // 默认不勾：小东西（胶带、螺丝）买回来直接用掉，不必进库存
@@ -129,7 +129,7 @@ function renderPurchaseTable(purchases) {
                     add_to_items: !!res.checked,
                     image_filenames: res.images || []
                 }).then(function() {
-                    showAlert(res.checked ? '✓ 已购买，已加入物品记录' : '✓ 已购买', 'success');
+                    showAlert(res.checked ? '已购买，已加入物品记录' : '已购买', 'success');
                     refreshPurchases();
                     if (res.checked && typeof refreshItems === 'function') refreshItems();
                 }).catch(function(e) {
@@ -141,11 +141,11 @@ function renderPurchaseTable(purchases) {
     tbody.querySelectorAll('[data-action="del-purchase"]').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var id = btn.dataset.id;
-            showModal({ title: '删除申购', body: '确定删除这条申购记录?', icon: '🗑', confirmText: '删除', confirmKind: 'danger' })
+            showModal({ title: '删除申购', body: '确定删除这条申购记录?', icon: 'trash', confirmText: '删除', confirmKind: 'danger' })
                 .then(function(ok) {
                     if (!ok) return;
                     Api.purchases.delete(id).then(function() {
-                        showAlert('✓ 已删除', 'success');
+                        showAlert('已删除', 'success');
                         refreshPurchases();
                     }).catch(function(e) { showAlert('删除失败:' + e.message, 'error'); });
                 });

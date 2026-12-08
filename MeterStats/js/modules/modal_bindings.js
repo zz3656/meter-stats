@@ -125,7 +125,7 @@
     var batchBox = document.getElementById('item-add-batch');
     if (batchBox && batchBox.checked) {
       // 批量模式：弹窗保持打开，聚焦到名称继续录入
-      showAlert('✓ 已添加 ' + name, 'success');
+      showAlert('已添加 ' + name, 'success');
       var nameEl = document.getElementById('item-add-name');
       if (nameEl) nameEl.focus();
     } else {

@@ -380,7 +380,7 @@ function editUserStores(uid) {
     var allChecked = u.all_stores ? ' checked' : '';
     showModal({
       title: '门店权限: ' + (u.name || u.username),
-      icon: '🏪', iconKind: 'info',
+      icon: 'store', iconKind: 'info',
       body: '<div style="margin-bottom:10px;">' +
               '<label style="display:inline-flex;align-items:center;gap:6px;">' +
                 '<input type="checkbox" id="edit-all-stores"' + allChecked + ' /> 全部门店(总部账号)</label>' +
@@ -498,11 +498,13 @@ function addMeterRow() {
   _syncMeterListFromForm(form);
 
   var used = _meterSettingsList.map(function (m) { return m.key; });
-  var icons = window.MeterForm.SETTINGS_ICONS;
+  // 默认图标从图标库轮流取(2026-11-27 起表计图标是 sprite 名,不再是 emoji)
+  var lib = (typeof window.METER_ICON_LIB !== 'undefined' && window.METER_ICON_LIB) || [];
+  var defaultIcon = lib.length ? lib[used.length % lib.length].name : '';
   _meterSettingsList.push({
     key: window.MeterForm.nextMeterKey(used),
     label: '新表' + (used.length + 1),
-    icon: icons[used.length % icons.length],
+    icon: defaultIcon,
     multiplier: 1,
   });
   _renderMeterCells(form, _meterSettingsList);
@@ -623,12 +625,12 @@ function loadBackupDirConfig() {
       if (!display) return;
 
       if (res.customizable === false) {
-        display.textContent = '🔒 ' + (res.backup_dir || res.data_dir);
+        display.innerHTML = icon('lock') + ' ' + (res.backup_dir || res.data_dir);
         if (pickBtn) pickBtn.style.display = 'none';
         if (resetBtn) resetBtn.style.display = 'none';
       } else {
         const dir = res.backup_dir || '';
-        display.textContent = dir ? ('📁 ' + dir) : ('📁 默认: ' + res.data_dir + '/backup');
+        display.innerHTML = icon('folder') + ' ' + (dir || ('默认: ' + res.data_dir + '/backup'));
         // 把当前目录填进输入框，用户可直接改
         const inp = document.getElementById('backup-dir-input');
         if (inp) inp.value = dir;
@@ -735,7 +737,7 @@ function downloadBackup(zipName) {
 // 删除备份
 async function deleteBackup(zipName) {
   const ok = await showModal({
-    icon: '🗑️',
+    icon: 'trash',
     iconKind: 'warn',
     title: '确认删除备份？',
     body: `将从备份目录中永久删除 <b>${zipName}</b>，此操作不可撤销。`,
@@ -754,7 +756,7 @@ async function deleteBackup(zipName) {
       showAlert('删除失败: ' + (data.error || '未知错误'), 'error');
       return;
     }
-    showAlert('✅ 已删除备份', 'success');
+    showAlert('已删除备份', 'success');
     // 刷新备份列表
     setTimeout(() => loadBackupList(), 300);
   } catch (e) {
@@ -778,7 +780,7 @@ async function restoreBackup(zipName) {
     const file = new File([blob], zipName, { type: 'application/zip' });
 
     const ok = await showModal({
-      icon: '⚠️',
+      icon: 'alert',
       iconKind: 'warn',
       title: '确认恢复数据？',
       body: `将从 <b>${zipName}</b> 恢复数据？<br>恢复前系统会自动备份当前数据，可随时回滚。`,
@@ -796,7 +798,7 @@ async function restoreBackup(zipName) {
         return;
       }
 
-      showAlert('✅ 已恢复 ' + data.restored.length + ' 个文件', 'success');
+      showAlert('已恢复 ' + data.restored.length + ' 个文件', 'success');
       closeAdminPanel();
       if (window.renderAll) window.renderAll();
     } catch (e) {
@@ -834,7 +836,7 @@ async function adminBackup() {
     showAlert('备份失败: ' + (res.error || '未知错误'), 'error');
     return;
   }
-  showAlert('✅ 数据已打包备份: ' + (res.backup_name || '成功'), 'success');
+  showAlert('数据已打包备份: ' + (res.backup_name || '成功'), 'success');
   // 备份成功后刷新列表
   setTimeout(() => loadBackupList(), 500);
 }
@@ -849,7 +851,7 @@ async function adminRestore() {
 
   // 确认恢复
   const ok = await showModal({
-    icon: '⚠️',
+    icon: 'alert',
     iconKind: 'warn',
     title: '确认恢复数据？',
     body: `将从 <b>${zipFile.name}</b> 恢复数据？<br>恢复前系统会自动备份当前数据，可随时回滚。`,
@@ -880,7 +882,7 @@ async function adminRestore() {
         return;
       }
 
-      showAlert('✅ 已恢复 ' + data.restored.length + ' 个文件', 'success');
+      showAlert('已恢复 ' + data.restored.length + ' 个文件', 'success');
       closeAdminPanel();
       if (window.renderAll) window.renderAll();
     } catch (e) {
@@ -1012,7 +1014,7 @@ async function saveBackupSettings() {
         return;
       }
     }
-    showAlert('✅ 已保存' + (retentionEl ? '：保留最新 ' + retention + ' 个备份' : ''), 'success');
+    showAlert('已保存' + (retentionEl ? '：保留最新 ' + retention + ' 个备份' : ''), 'success');
     loadBackupDirConfig();
     loadBackupStatus();
   } catch (e) {
@@ -1085,7 +1087,7 @@ function submitReadingAdd(source) {
     var proceed = function() {
       var existing = list.find(function(r) { return r.date === row.date; });
       if (existing) {
-        showModal({ title: '覆盖已有数据', icon: '⚠️', iconKind: 'warn',
+        showModal({ title: '覆盖已有数据', icon: 'alert', iconKind: 'warn',
           body: '<strong>' + row.date + '</strong> 已存在数据,是否覆盖?<br><br>' +
             '<span style="opacity:0.7">现有:</span> ' + meterSummaryText(existing) + '<br>' +
             '<span style="opacity:0.7">新数据:</span> ' + meterSummaryText(row),
@@ -1096,7 +1098,7 @@ function submitReadingAdd(source) {
     };
 
     if (ups.length) {
-      showModal({ title: '表数上升提醒', icon: '💡', iconKind: 'info',
+      showModal({ title: '表数上升提醒', icon: 'bulb', iconKind: 'info',
         body: '<strong>' + row.date + '</strong> 的表数比上一条记录（' + prev.date + '）不降反升：<br><br>' +
           '<strong>' + ups.join('　') + '</strong><br><br>' +
           '表数上升通常是因为刚充值。请确认：<br>' +
@@ -1112,7 +1114,7 @@ function submitReadingAdd(source) {
     function doSaveReading() {
       setSubmitting(true);
       saveReadingRemote(row).then(function() {
-        showAlert('✓ ' + row.date + ' 已保存', 'success');
+        showAlert('' + row.date + ' 已保存', 'success');
         window.MeterForm.clear(ctx.prefix);
         var noteEl = document.getElementById(ctx.note); if (noteEl) noteEl.value = '';
         if (ctx.rehearsal) document.getElementById(ctx.rehearsal).checked = false;
@@ -1148,7 +1150,7 @@ function maybePromptReadingRiseCharge(row, prev, rises) {
   if (inWindow.length) {
     // 有申请单但状态还是待确认：钱已进表，只差确认到账
     showModal({
-      title: '有充值待确认到账', icon: '💡', iconKind: 'info',
+      title: '有充值待确认到账', icon: 'bulb', iconKind: 'info',
       body: '<strong>' + row.date + '</strong> 的表底比上一条记录（' + prev.date + '）升高了：<br><br>' +
         '<strong>' + detail + '</strong><br><br>' +
         '找到 ' + inWindow.length + ' 笔<strong>待确认</strong>的充值申请。钱已经打进表了的话，' +
@@ -1159,7 +1161,7 @@ function maybePromptReadingRiseCharge(row, prev, rises) {
   }
 
   showModal({
-    title: '充值数据是否没录入？', icon: '💡', iconKind: 'info',
+    title: '充值数据是否没录入？', icon: 'bulb', iconKind: 'info',
     body: '抄表已保存。<strong>' + row.date + '</strong> 的表底比上一条（' + prev.date + '）升高了：<br><br>' +
       '<strong>' + detail + '</strong><br><br>' +
       '表底上升说明这段时间充过值，但没找到对应的充值记录。现在补录吗？<br>' +
@@ -1217,7 +1219,7 @@ function prefillChargeFromRise(row, prev, rises) {
 function openReadingAddModal(mode) {
   const m = mode === 'utility' ? 'utility' : 'reading';
   const title = document.getElementById('reading-add-title');
-  if (title) title.textContent = m === 'utility' ? '💧 新增水电表底' : '📝 新增抄表';
+  if (title) title.innerHTML = m === 'utility' ? (icon('droplet') + ' 新增水电表底') : (icon('notebook') + ' 新增抄表');
 
   document.querySelectorAll('#reading-add-modal-backdrop .tab-panel').forEach(function(p) {
     p.style.display = (p.dataset.panel === m) ? '' : 'none';
@@ -1381,7 +1383,7 @@ function recalcTopup() {
       '</div>' +
       '<div class="topup-meter-meta">日均 ' + Math.round(daily) + ' 度/天 ' + basis + ' · ' + balText +
         ' <span class="topup-daysleft">' + (enough ? '余量 ≈ 可用 ' : '充后 ≈ 可用 ') + Math.round(daysLeft) + ' 天</span>' +
-        (enough ? ' <span style="color:var(--success);font-weight:600;">✓ 余量足够,本次无需充值</span>' : '') +
+        (enough ? ' <span style="color:var(--success);font-weight:600;">余量足够,本次无需充值</span>' : '') +
       '</div>' +
     '</div>';
   }
@@ -1437,7 +1439,7 @@ function submitTopupApplication() {
   if (!cards.length) { showAlert('请先计算充值度数', 'error'); return; }
   if (total <= 0) { showAlert('各表余量均足够(建议充值均为 0),无需提交充值申请', 'error'); return; }
   Api.charges.create(charge).then(function() {
-    showAlert('✓ 充值申请已提交(待确认)，确认到账后计入统计', 'success');
+    showAlert('充值申请已提交(待确认)，确认到账后计入统计', 'success');
     closeTopupModal();
     refreshCharges();
   }).catch(function(err) {
@@ -1463,7 +1465,7 @@ function submitUtilityAdd(source) {
   fetchWaterReadings().then(function(all) {
     var existing = all.find(function(r) { return r.date === row.date; });
     if (existing) {
-      showModal({ title: '覆盖已有数据', icon: '⚠️', iconKind: 'warn',
+      showModal({ title: '覆盖已有数据', icon: 'alert', iconKind: 'warn',
         body: '<strong>' + row.date + '</strong> 已有水电表底,是否覆盖?<br><br>' +
           '<span style="opacity:0.7">现有:</span> 总表 ' + (existing.main_meter != null ? existing.main_meter : '—') + ' · 分表 ' + (existing.sub_meter != null ? existing.sub_meter : '—') + ' · 水表 ' + (existing.water != null ? existing.water : '—') + '<br>' +
           '<span style="opacity:0.7">新数据:</span> 总表 ' + (row.main_meter != null ? row.main_meter : '—') + ' · 分表 ' + (row.sub_meter != null ? row.sub_meter : '—') + ' · 水表 ' + (row.water != null ? row.water : '—'),
@@ -1475,7 +1477,7 @@ function submitUtilityAdd(source) {
     function doSaveWater() {
       setSubmitting(true);
       saveWaterReadingRemote(row).then(function() {
-        showAlert('✓ ' + date + ' 水电已保存', 'success');
+        showAlert('' + date + ' 水电已保存', 'success');
         var paths = source === 'sidebar'
           ? { date: 'utility-date', main: 'main_meter', sub: 'sub_meter', water: 'water', note: 'utility-note' }
           : { date: 'utility-add-date', main: 'utility-add-main_meter', sub: 'utility-add-sub_meter', water: 'utility-add-water', note: 'utility-add-note' };

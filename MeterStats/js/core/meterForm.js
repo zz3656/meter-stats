@@ -191,7 +191,6 @@
 
   // ==================== 电表设置页(P2:增删表) ====================
 
-  var SETTINGS_ICONS = ['⚡', '🍸', '🔥', '💡', '🌡️', '🔌', '🧊', '🎛️'];
 
   /**
    * 下一个可用的表 key:`m1` / `m2` …，避开已用的。
@@ -227,16 +226,17 @@
     form.innerHTML = list.map(function (m, i) {
       var key = String(m.key || '');
       var label = String(m.label || '');
-      var icon = String(m.icon || '⚡');
+      // ⚠️ 不能叫 icon:那会遮蔽全局的 icon() 助手,后面 icon('x') 就成了"把字符串当函数调"
+      var iconVal = String(m.icon || 'zap');
       var mult = (m.multiplier != null && !isNaN(m.multiplier)) ? m.multiplier : '';
       return '' +
         '<div class="meter-cell" data-meter-key="' + _escAttr(key) + '">' +
           '<div class="meter-cell-title">' +
-            meterIconHtml(icon) + ' ' + _esc((i + 1) + '#' + (label || key)) +
+            meterIconHtml(iconVal) + ' ' + _esc((i + 1) + '#' + (label || key)) +
             (canDelete
               ? '<button type="button" class="meter-del-btn" data-remove-key="' + _escAttr(key) + '" ' +
                 'title="删除这块表" style="float:right;color:var(--danger);background:none;' +
-                'border:none;cursor:pointer;font-size:14px;line-height:1;">✕</button>'
+                'border:none;cursor:pointer;font-size:14px;line-height:1;">' + icon('x') + '</button>'
               : '') +
           '</div>' +
           '<div class="meter-cell-row"><label>表名</label>' +
@@ -246,7 +246,7 @@
             '<input type="number" class="meter-input" data-key="' + _escAttr(key) + '" data-field="multiplier" ' +
             'min="1" step="1" value="' + _escAttr(mult) + '"></div>' +
           '<div class="meter-cell-row meter-cell-icons"><label>图标</label>' +
-            '<div class="meter-icon-picker-wrap">' + meterIconPickerHtml(icon) + '</div></div>' +
+            '<div class="meter-icon-picker-wrap">' + meterIconPickerHtml(iconVal) + '</div></div>' +
         '</div>';
     }).join('');
 
@@ -321,7 +321,6 @@
   }
 
   MeterForm.sameStore = sameStore;
-  MeterForm.SETTINGS_ICONS = SETTINGS_ICONS;
   MeterForm.settingsPayload = settingsPayload;
   MeterForm.nextMeterKey = nextMeterKey;
   MeterForm.renderSettings = renderSettings;

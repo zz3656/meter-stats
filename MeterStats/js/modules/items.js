@@ -118,11 +118,11 @@ function renderItemTable(items) {
     tbody.querySelectorAll('[data-action="del-item"]').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var id = btn.dataset.id;
-            showModal({ title: '删除物品', body: '确定删除该物品?这会从列表移除(已申购入库的不影响)。', icon: '⚠', confirmText: '删除', confirmKind: 'danger' })
+            showModal({ title: '删除物品', body: '确定删除该物品?这会从列表移除(已申购入库的不影响)。', icon: 'alert', confirmText: '删除', confirmKind: 'danger' })
                 .then(function(ok) {
                     if (!ok) return;
                     Api.items.delete(id).then(function() {
-                        showAlert('✓ 已删除', 'success');
+                        showAlert('已删除', 'success');
                         refreshItems();
                     }).catch(function(e) { showAlert('删除失败:' + e.message, 'error'); });
                 });
@@ -221,11 +221,11 @@ function renderLendHistory(items) {
     tbody.querySelectorAll('[data-action="del-lend-record"]').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var itemId = btn.dataset.itemId, recordId = btn.dataset.recordId;
-            showModal({ title: '删除借出记录', body: '确定删除这条借出/归还记录？这会从历史中移除（未归还部分将自动扣回可借数量）。', icon: '⚠', confirmText: '删除', confirmKind: 'danger' })
+            showModal({ title: '删除借出记录', body: '确定删除这条借出/归还记录？这会从历史中移除（未归还部分将自动扣回可借数量）。', icon: 'alert', confirmText: '删除', confirmKind: 'danger' })
                 .then(function(ok) {
                     if (!ok) return;
                     Api.items.deleteLendRecord(itemId, recordId).then(function() {
-                        showAlert('✓ 已删除记录', 'success');
+                        showAlert('已删除记录', 'success');
                         refreshItems();
                     }).catch(function(e) { showAlert('删除失败:' + (e && e.message ? e.message : e), 'error'); });
                 });

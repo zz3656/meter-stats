@@ -467,3 +467,18 @@ window.closeLightbox = function closeLightbox() {
   const backdrop = document.getElementById('image-lightbox-backdrop');
   if (backdrop) backdrop.style.display = 'none';
 };
+
+/**
+ * 读 CSS 变量(带兜底)。Chart.js 画在 canvas 上,拿不到 CSS 级联 ——
+ * 所以颜色必须显式读出来传进去,不能写死。
+ * 每次读取都过一次 getComputedStyle:主题切换后重绘即可拿到新值。
+ */
+function cssVar(name, fallback) {
+  try {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name);
+    v = (v || '').trim();
+    return v || fallback || '';
+  } catch (e) {
+    return fallback || '';
+  }
+}

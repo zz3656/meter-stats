@@ -630,7 +630,7 @@ function refreshMonthSelectors() {
             if (gap >= 3) {
                 var reminderText = document.getElementById('meter-reminder-text');
                 if (reminderText) {
-                    reminderText.textContent = '📅 距离上次抄表(' + lastDate + ')已 ' + gap + ' 天,记得去抄 4 块表的表底';
+                    reminderText.innerHTML = icon('calendar') + ' 距离上次抄表(' + lastDate + ')已 ' + gap + ' 天,记得去抄 4 块表的表底';
                 }
                 meterReminder.style.display = 'flex';
             } else {
@@ -646,7 +646,7 @@ function refreshMonthSelectors() {
             // 避免重复显示，用 sessionStorage
             if (!sessionStorage.getItem('welcome_shown')) {
                 sessionStorage.setItem('welcome_shown', '1');
-                showAlert('👋 欢迎!先录入今天的抄表数据开始。', 'info');
+                showAlert('欢迎!先录入今天的抄表数据开始。', 'info');
             }
         }
     }
@@ -667,8 +667,8 @@ async function checkAndPromptMigration() {
             : waterDates.length + ' 个日期';
 
         var confirm = await showModal({
-            title: '🔄 数据升级提示',
-            icon: '⬆️',
+            title: '数据升级提示',
+            icon: 'upload',
             iconKind: 'warn',
             body: '<p>检测到 <strong>' + status.water_in_readings + ' 条抄表记录</strong>包含水电字段（总表/分表/水表）。</p>' +
                 '<p>涉及日期：<strong>' + datesText + '</strong></p>' +
@@ -678,7 +678,7 @@ async function checkAndPromptMigration() {
                 '<li>每月水电费用计算完全准确</li>' +
                 '<li>自动备份当前数据（可随时回滚）</li></ul>' +
                 (status.conflicts_with_existing > 0
-                    ? '<p style="color:var(--warn);font-size:13px;">⚠️ 已有 ' + status.conflicts_with_existing + ' 条独立水电记录将被覆盖</p>'
+                    ? '<p style="color:var(--warn);font-size:13px;">' + icon('alert') + ' 已有 ' + status.conflicts_with_existing + ' 条独立水电记录将被覆盖</p>'
                     : '') +
                 '<p style="margin-top:12px;">是否立即执行升级？</p>',
             confirmText: '立即升级',
@@ -692,7 +692,7 @@ async function checkAndPromptMigration() {
         try {
             var result = await Api.migrate.water();
             if (result.ok) {
-                showAlert('✅ 迁移完成！' + result.migrated_count + ' 条水电记录已分离。', 'success');
+                showAlert('迁移完成！' + result.migrated_count + ' 条水电记录已分离。', 'success');
                 if (typeof refreshAndRender === 'function') refreshAndRender();
             } else {
                 showAlert('迁移失败：' + (result.error || '未知错误'), 'error');
@@ -719,7 +719,7 @@ function copyRichText(tsv, html, successMsg) {
         var handlers = window.webkit && window.webkit.messageHandlers;
         if (handlers && handlers.macOSCopyToClipboard) {
             handlers.macOSCopyToClipboard.postMessage({ html: html || '', tsv: tsv });
-            showAlert(successMsg || '✓ 已复制', 'success');
+            showAlert(successMsg || '已复制', 'success');
             return;
         }
     } catch (e) { /* 桥不可用则回退 */ }
@@ -812,7 +812,7 @@ function copyMonthlyReportTSV() {
     rows.push(['本月电费'].concat(KEYS.map(function() { return ''; }), [n((s.total_kwh || 0) * price, 2)]));
 
     // 只复制抄表数据；水电用「💧 水电用量」旁的独立复制按钮，两者不混在一起
-    copyRichText(_tsvTable(headers, rows), _htmlTable(headers, rows), '✓ 抄表数据已复制');
+    copyRichText(_tsvTable(headers, rows), _htmlTable(headers, rows), '抄表数据已复制');
 }
 
 /** 复制当月水电用量（总表 / 分表 / 厨房 / 水表，含上下月表底读数） */
@@ -848,7 +848,7 @@ function copyUtilitiesTSV() {
         ['厨房', '', '', f(u.kitchen_kwh), f(u.kitchen_cost, 2)],
         ['水表', meter(p.water), meter(c.water), f(u.water_usage), f(u.water_cost, 2)],
     ];
-    copyRichText(_tsvTable(headers, rows), _htmlTable(headers, rows), '✓ 水电数据已复制');
+    copyRichText(_tsvTable(headers, rows), _htmlTable(headers, rows), '水电数据已复制');
 }
 
 /** 复制年度汇总（用电 + 水电） */
@@ -894,7 +894,7 @@ function copyYearlyTSV() {
         html += '<p></p>' + _htmlTable(uHeaders, uRows);
     }
 
-    copyRichText(tsv, html, '✓ 年度汇总已复制');
+    copyRichText(tsv, html, '年度汇总已复制');
 }
 
 // ==================== 导出 ====================

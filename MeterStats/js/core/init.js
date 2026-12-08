@@ -71,13 +71,13 @@ window.loadAppData = async function loadAppData() {
     const gap = daysBetween(lastDate, todayStr());
     if (gap >= 3) {
       const el = document.getElementById('meter-reminder');
-      document.getElementById('meter-reminder-text').textContent = `📅 距离上次抄表(${lastDate})已 ${gap} 天,记得去抄 4 块表的表底`;
+      document.getElementById('meter-reminder-text').innerHTML = icon('calendar') + ` 距离上次抄表(${lastDate})已 ${gap} 天,记得去抄 4 块表的表底`;
       el.style.display = 'flex';
     }
   }
   // 首次访问提示
   if (CURRENT_READINGS.length === 0 && CURRENT_CHARGES.length === 0) {
-    showAlert('👋 欢迎!先录入今天的抄表数据开始。', 'info');
+    showAlert('欢迎!先录入今天的抄表数据开始。', 'info');
   }
   // 更新待处理工作记录横幅
   checkDutyReminder();
@@ -178,7 +178,7 @@ function checkDutyReminder() {
   if (!el) return;
   const unhandledDuty = (CURRENT_DUTY || []).filter(d => d.status === '未处理');
   if (unhandledDuty.length > 0) {
-    document.getElementById('duty-reminder-text').textContent = `⚠️ 还有 ${unhandledDuty.length} 条工作记录待处理`;
+    document.getElementById('duty-reminder-text').textContent = `还有 ${unhandledDuty.length} 条工作记录待处理`;
     el.style.display = 'flex';
   } else {
     el.style.display = 'none';
