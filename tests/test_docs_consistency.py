@@ -173,5 +173,23 @@ class TestDocsDoNotBlowUp(unittest.TestCase):
         )
 
 
+class TestDocumentedCountsMatchFrontend(unittest.TestCase):
+    """AGENTS.md 里写的「全部 N 个脚本」必须等于 index.html 实际引入数。
+
+    **为什么**:这个数字写死过 33,后来加了 icons.js / states.js 就漂了 —— 而它正是
+    `test_frontend_load.py` 那个"整包加载"护栏的依据,漂了会让人误判覆盖面。
+    """
+
+    def test_script_count_is_accurate(self) -> None:
+        import re as _re
+
+        html = (METERSTATS / "index.html").read_text(encoding="utf-8")
+        actual = html.count("<script src=")
+        m = _re.search(r"全部 (\d+) 个脚本", AGENTS.read_text(encoding="utf-8"))
+        self.assertIsNotNone(m, "AGENTS.md 里找不到「全部 N 个脚本」")
+        self.assertEqual(int(m.group(1)), actual,
+                         f"AGENTS.md 写 {m.group(1)} 个脚本,index.html 实际 {actual} 个")
+
+
 if __name__ == "__main__":
     unittest.main()

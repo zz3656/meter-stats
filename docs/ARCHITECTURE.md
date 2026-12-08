@@ -29,9 +29,9 @@
 ### 三种部署形态
 
 | 形态 | 入口 | 用途 |
-|------|------|------|
+|---|---|---|
 | macOS App | `MeterStats.app/Contents/Resources/server.py` | 工程部本地机 |
-|| Docker | `docker-compose.yml` | NAS / Linux 服务器 |
+| Docker | `docker-compose.yml` | NAS / Linux 服务器 |
 
 ---
 
@@ -133,7 +133,7 @@
 ### 缓存层次
 
 | 层 | 位置 | TTL | 失效触发 |
-|----|------|-----|---------|
+|---|---|---|---|
 | 浏览器全局变量 | `CURRENT_READINGS`/`CURRENT_CHARGES`/... | 内存生命周期 | `refreshAndRender()` |
 | 月报内存缓存 | `report._report_cache` | 5 分钟 | `invalidate_report_cache()`(写入触发) |
 | JSON 文件 LRU 缓存 | `storage._json_cache` | 进程生命周期 | `_cache_invalidate()`(写入触发) |
@@ -145,28 +145,28 @@
 
 ### 入口
 
-| 模块 | 行数 | 职责 |
-|------|------|------|
-| `server.py` | 174 | 进程入口,启动 ThreadingHTTPServer,设置版本 token,管理 PID 文件 |
-| `routing.py` | 240 | URL → handler 函数映射,统一错误处理(`_dispatch_fn` 包装 try/except) |
-| `app_handler.py` | 161 | HTTP 请求处理器基类,处理 OPTIONS/CORS,挂载静态资源 |
-| `constants.py` | 65 | 全局常量(电表倍率、价格、角色定义) |
+| 模块 | 职责 |
+|---|---|
+| `server.py` | 进程入口,启动 ThreadingHTTPServer,设置版本 token,管理 PID 文件 |
+| `routing.py` | URL → handler 函数映射,统一错误处理(`_dispatch_fn` 包装 try/except) |
+| `app_handler.py` | HTTP 请求处理器基类,处理 OPTIONS/CORS,挂载静态资源 |
+| `constants.py` | 全局常量(电表倍率、价格、角色定义) |
 
 ### modules/(业务模块，按业务域拆分)
 
-| 模块目录 | 行数 | 职责 |
-|----------|------|------|
-| `modules/_base.py` | 153 | JsonModelHandler 基类 — CRUD 复用、字段白名单 |
-| `modules/readings/` | 133 | 电表抄表 CRUD(hall/fire/pr/ac) + 水电表底 |
-| `modules/charges/` | 111 | 充值记录 CRUD |
-| `modules/items/` | 246 | 物品 CRUD + 借出/归还子路径(含借还历史) |
-| `modules/purchases/` | 212 | 申购记录 + 确认购买→入库(双记录模型) |
-| `modules/duty/` | 470 | 值班工作记录 CRUD + 图片上传/读取 |
-| `modules/reports/` | 305 | 月报/年报/水电月报/snapshot/health/export |
-| `modules/backup/` | 1120 | 备份创建/恢复/列表/下载/配置 + NAS 同步 |
-| `modules/system/` | 1201 | 设置/用户/权限/登录鉴权/审计 |
-| `modules/utilities/` | 139 | 水电用量与费用计算 |
-| `modules/dataimport/` | 404 | CSV 导入(保留但 UI 入口已移除) |
+| 模块目录 | 职责 |
+|---|---|
+| `modules/_base.py` | JsonModelHandler 基类 — CRUD 复用、字段白名单 |
+| `modules/readings/` | 电表抄表 CRUD(hall/fire/pr/ac) + 水电表底 |
+| `modules/charges/` | 充值记录 CRUD |
+| `modules/items/` | 物品 CRUD + 借出/归还子路径(含借还历史) |
+| `modules/purchases/` | 申购记录 + 确认购买→入库(双记录模型) |
+| `modules/duty/` | 值班工作记录 CRUD + 图片上传/读取 |
+| `modules/reports/` | 月报/年报/水电月报/snapshot/health/export |
+| `modules/backup/` | 备份创建/恢复/列表/下载/配置 + NAS 同步 |
+| `modules/system/` | 设置/用户/权限/登录鉴权/审计 |
+| `modules/utilities/` | 水电用量与费用计算 |
+| `modules/dataimport/` | CSV 导入(保留但 UI 入口已移除) |
 
 ### 图片上传约定
 
@@ -178,18 +178,18 @@
 
 ### utils/(跨 handler 共享工具)
 
-| 模块 | 行数 | 职责 |
-|------|------|------|
-| `utils/__init__.py` | - | send_json / send_csv / send_favicon / read_body / CORS |
-| `utils/api.py` | 197 | 公共 HTTP 工具 + ZIP Bomb 防护 + inject_version_to_html |
-| `utils/audit.py` | 73 | 审计日志(audit.json 读写) |
+| 模块 | 职责 |
+|---|---|
+| `utils/__init__.py` | send_json / send_csv / send_favicon / read_body / CORS |
+| `utils/api.py` | 公共 HTTP 工具 + ZIP Bomb 防护 + inject_version_to_html |
+| `utils/audit.py` | 审计日志(audit.json 读写) |
 
 ### 核心算法
 
-| 模块 | 行数 | 职责 |
-|------|------|------|
-| `report.py` | 253 | 月报/年报计算引擎,带 5 分钟内存缓存 |
-| `storage.py` | 596 | 数据目录解析、JSON 原子写入、LRU 缓存、自动备份 |
+| 模块 | 职责 |
+|---|---|
+| `report.py` | 月报/年报计算引擎,带 5 分钟内存缓存 |
+| `storage.py` | 数据目录解析、JSON 原子写入、LRU 缓存、自动备份 |
 
 ---
 
@@ -199,60 +199,60 @@
 
 ### core/(基础设施)
 
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `core/api.js` | 250 | 统一请求封装(`Api.*` 命名空间) |
-| `core/init.js` | 179 | 应用初始化 + 启动流程 |
-| `core/navigation.js` | 202 | 页面切换 + 各页数据加载钩子 |
-| `core/state.js` | 74 | 全局状态(`CURRENT_*`) |
-| `core/meterConfig.js` | 158 | 电表元数据(标签/图标/倍率/颜色) |
+| 文件 | 职责 |
+|---|---|
+| `core/api.js` | 统一请求封装(`Api.*` 命名空间) |
+| `core/init.js` | 应用初始化 + 启动流程 |
+| `core/navigation.js` | 页面切换 + 各页数据加载钩子 |
+| `core/state.js` | 全局状态(`CURRENT_*`) |
+| `core/meterConfig.js` | 电表元数据(标签/图标/倍率/颜色) |
 
 ### helpers/
 
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `helpers/utils.js` | 358 | 图片压缩、字段图片组件、`pickFieldImage`、格式化工具 |
+| 文件 | 职责 |
+|---|---|
+| `helpers/utils.js` | 图片压缩、字段图片组件、`pickFieldImage`、格式化工具 |
 
 ### modules/(业务模块)
 
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `modules/readings.js` | 712 | 抄表录入 + 三 Tab(抄表/充值/水电) |
-| `modules/charges.js` | 98 | 充值与余量预警 |
-| `modules/utilities.js` | 108 | 水电录入 |
-| `modules/items.js` | 245 | 物品列表 + 借出/归还 + 借还历史 |
-| `modules/purchases.js` | 157 | 申购 + 购买(含入库复选框) |
-| `modules/duty.js` | 189 | 工作记录 + 处理 |
-| `modules/reports.js` | 852 | 四张报表页(每日/每周/月度/年度) |
-| `modules/backup.js` | 15 | 备份页辅助 |
-| `modules/alerts.js` | 190 | 余量预警计算 |
-| `modules/modal_bindings.js` | 238 | **所有弹窗的提交/取消绑定**(重构后集中管理) |
-| `modules/render_charts.js` | 344 | 通用图表渲染 |
-| `modules/render_pie_charts.js` | 155 | 占比图 |
-| `modules/render_weekly.js` | 245 | 每周汇报图表 |
-| `modules/render_weekly_utils.js` | 134 | 每周计算工具 |
+| 文件 | 职责 |
+|---|---|
+| `modules/readings.js` | 抄表录入 + 三 Tab(抄表/充值/水电) |
+| `modules/charges.js` | 充值与余量预警 |
+| `modules/utilities.js` | 水电录入 |
+| `modules/items.js` | 物品列表 + 借出/归还 + 借还历史 |
+| `modules/purchases.js` | 申购 + 购买(含入库复选框) |
+| `modules/duty.js` | 工作记录 + 处理 |
+| `modules/reports.js` | 四张报表页(每日/每周/月度/年度) |
+| `modules/backup.js` | 备份页辅助 |
+| `modules/alerts.js` | 余量预警计算 |
+| `modules/modal_bindings.js` | **所有弹窗的提交/取消绑定**(重构后集中管理) |
+| `modules/render_charts.js` | 通用图表渲染 |
+| `modules/render_pie_charts.js` | 占比图 |
+| `modules/render_weekly.js` | 每周汇报图表 |
+| `modules/render_weekly_utils.js` | 每周计算工具 |
 
 ### shared/(通用 UI)
 
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `shared/modals.js` | 113 | 弹窗框架(`showModal`，支持 checkbox + 图片) |
-| `shared/toast.js` | 348 | Toast / Alert 提示 |
-| `shared/theme.js` | 38 | 浅色/深色/跟随系统 |
-| `shared/accessibility.js` | 185 | 键盘快捷键、ARIA |
-| `shared/image_settings.js` | 98 | 图片目录配置卡片 |
+| 文件 | 职责 |
+|---|---|
+| `shared/modals.js` | 弹窗框架(`showModal`，支持 checkbox + 图片) |
+| `shared/toast.js` | Toast / Alert 提示 |
+| `shared/theme.js` | 浅色/深色/跟随系统 |
+| `shared/accessibility.js` | 键盘快捷键、ARIA |
+| `shared/image_settings.js` | 图片目录配置卡片 |
 
 ### 其他
 
-| 文件 | 行数 | 职责 |
-|------|------|------|
-| `nas_sync.js` | 106 | NAS 远端同步 |
-| `admin.js` | ~1070 | 管理页逻辑(用户/设置/权限弹窗) |
+| 文件 | 职责 |
+|---|---|
+| `nas_sync.js` | NAS 远端同步 |
+| `admin.js` | 管理页逻辑(用户/设置/权限弹窗) |
 
 ### 外部
 
 | 模块 | 职责 |
-|------|------|
+|---|---|
 | `admin.js` | 后台管理(用户/备份/审计/Docker 检测),单独作用域 |
 
 ---
@@ -457,7 +457,7 @@ PUT 操作三档行为:
 MeterStats 以桌面端为主,移动端需支持「在会议室/仓库现场快速查看」。响应式策略写在 `style.css` 顶部注释,这里整理一表速查:
 
 | 断点 | 调整内容 | 关键 CSS |
-|------|---------|---------|
+|---|---|---|
 | ≥ 1280px | 桌面默认:侧栏 + 主内容 3 栏 | (无 `@media`) |
 | ≤ 960px | 饼图/大图表变 1 列 | `.chart-grid { grid-template-columns: 1fr }` |
 | ≤ 900px | 侧栏变抽屉(汉堡菜单)、表格行更紧凑 | `.sidebar { transform: translateX(-100%) }` |
@@ -609,4 +609,4 @@ MeterStats 以桌面端为主,移动端需支持「在会议室/仓库现场快�
 - `AGENTS.md` — 给 AI 协作代理的项目约定与坑位清单
 - `docs/superpowers/specs/2026-11-25-multi-store-design.md` — 多门店改造的设计规格
 - `docs/ui-optimization-plan.md` — UI 层待办(未完成项)
-- `tests/` — **852 项**单元测试,覆盖算法/权限/备份/前端静态护栏
+- `tests/` — **856 项**单元测试,覆盖算法/权限/备份/前端静态护栏
